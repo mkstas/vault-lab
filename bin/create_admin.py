@@ -9,9 +9,9 @@ from app.models.user import User
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Создать администратора Vault")
+    parser = argparse.ArgumentParser(description="Создать или повысить администратора Vault")
     parser.add_argument("--email", required=True)
-    parser.add_argument("--password", help="если не указан — будет запрошен интерактивно")
+    parser.add_argument("--password", help="Пароль (если не указан, будет запрошен интерактивно)")
     args = parser.parse_args()
 
     email = args.email.lower()
@@ -28,6 +28,7 @@ def main():
         if existing is not None:
             existing.is_admin = True
             existing.is_active = True
+            existing.password_hash = hash_password(password)
             db.commit()
             print(f"Пользователь {email} повышен до администратора.")
             return
@@ -40,6 +41,7 @@ def main():
         )
         db.add(user)
         db.commit()
+        db.refresh(user)
         print(f"Администратор {email} создан (id={user.id}).")
     finally:
         db.close()

@@ -33,10 +33,7 @@ body {
     Arial,
     sans-serif;
   color: var(--text);
-  background:
-    radial-gradient(1200px 600px at 20% -10%, #dbeafe 0%, transparent 60%),
-    radial-gradient(1000px 500px at 100% 0%, #ede9fe 0%, transparent 55%),
-    #f4f6fb;
+  background: #f4f6fb;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -71,27 +68,6 @@ body {
   font-size: 1.4rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-}
-
-.brand-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
-  color: #fff;
-  font-weight: 700;
-  font-size: 1.2rem;
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
-}
-
-.brand-mark.small {
-  width: 30px;
-  height: 30px;
-  font-size: 0.95rem;
-  border-radius: 9px;
-  box-shadow: none;
 }
 
 .subtitle {

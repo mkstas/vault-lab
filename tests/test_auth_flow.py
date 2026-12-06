@@ -1,8 +1,6 @@
-import pytest
 from sqlalchemy import select
 
 from app.models.audit_event import AuditEvent
-from app.models.user import User
 
 
 GOOD_PASSWORD = "CorrectHorseBatteryStaple42!"

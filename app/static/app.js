@@ -89,7 +89,7 @@ function renderClients(clients) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
     td.colSpan = 5;
-    td.textContent = "Пока нет ни одного клиента";
+    td.textContent = "Пока нет клиентов";
     tr.appendChild(td);
     clientsTbody.appendChild(tr);
     return;
@@ -185,7 +185,7 @@ if (createClientBtn) {
     const name = prompt("Название клиента:");
     if (!name) return;
 
-    const isConfidential = confirm("Сделать клиент конфиденциальным?");
+    const isConfidential = confirm("Сделать клиента конфиденциальным?");
     setError(adminError, null);
 
     try {

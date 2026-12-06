@@ -10,6 +10,13 @@ from app.graphql.schema import graphql_app
 settings = Settings()
 
 app = FastAPI(title=settings.app_name)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+
 app.include_router(router)
 app.mount("/graphql", graphql_app)
 
