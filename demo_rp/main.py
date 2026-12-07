@@ -73,7 +73,7 @@ COOKIE_EMAIL = "rp_email"
 app = FastAPI(title="Vault Demo RP")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
-_shared_static_dir = Path(__file__).resolve().parents[1] / "app" / "static"
+_shared_static_dir = Path(__file__).resolve().parents[1] / "app" / "web" / "static"
 if _shared_static_dir.exists():
     app.mount("/rp", StaticFiles(directory=_shared_static_dir), name="rp_static")
 

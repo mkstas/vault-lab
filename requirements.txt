@@ -16,6 +16,8 @@ email-validator
 redis
 httpx
 jinja2
+itsdangerous
+user-agents
 python-dotenv
 pytest
 pytest-asyncio

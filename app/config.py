@@ -6,11 +6,10 @@ class Settings(BaseSettings):
 
     environment: str = "development"
     app_name: str = "Vault"
+    app_version: str = "0.4.0"
 
-    # PostgreSQL по умолчанию. Для тестов можно переопределить на SQLite.
     database_url: str = "postgresql+psycopg://root:root@localhost:5432/vault"
 
-    # Секрет больше не используется для подписи (RS256), оставлен для совместимости.
     jwt_secret: str = "unused-with-rs256"
     jwt_algorithm: str = "RS256"
     access_token_ttl_min: int = 60
@@ -18,7 +17,10 @@ class Settings(BaseSettings):
     password_pepper: str = "change_me"
     password_min_length: int = 12
 
-    # OAuth2 / OIDC
+    session_secret: str = "change_me_session_secret_at_least_32_bytes"
+    session_cookie_name: str = "vault_session"
+    session_ttl_min: int = 30
+
     redis_url: str = "redis://localhost:6379/0"
     issuer: str = "http://127.0.0.1:8000"
     rsa_key_path: str = "./keys/rsa_private.pem"

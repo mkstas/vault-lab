@@ -4,31 +4,26 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Demo RP</title>
-    <link rel="stylesheet" href="/rp/app.css" />
+    <link rel="stylesheet" href="/rp/css/app.css" />
   </head>
   <body>
-    <section class="auth">
-      <main class="auth-card">
-        <div class="card-header">
-          <div class="brand">
-            <h1>Demo RP</h1>
-          </div>
+    <main class="container">
+      <section class="auth-wrapper">
+        <div class="card auth-card">
+          <h1>Demo RP</h1>
           {% if logged_in %}
-          <p class="subtitle">Вход через Vault.</p>
-          <p class="status-text">{{ email or "пользователь" }}!</p>
-          {% endif %}
-        </div>
-
-        <div class="actions">
-          {% if logged_in %}
-          <form method="post" action="/logout">
-            <button class="btn-secondary" type="submit">Выйти</button>
+          <p class="muted">Вход выполнен через Vault.</p>
+          <p><strong>{{ email or "пользователь" }}</strong></p>
+          <form method="post" action="/logout" class="top-gap">
+            <button class="btn btn--secondary" type="submit">Выйти</button>
           </form>
           {% else %}
-          <a class="button btn-primary" href="/login">Войти</a>
+          <div class="top-gap">
+            <a class="btn btn--primary" href="/login">Войти через Vault</a>
+          </div>
           {% endif %}
         </div>
-      </main>
-    </section>
+      </section>
+    </main>
   </body>
 </html>

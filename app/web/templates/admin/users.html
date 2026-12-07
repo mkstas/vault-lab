@@ -1,0 +1,33 @@
+{% extends "base.html" %} {% block title %}Пользователи · Админка {{ app_name
+}}{% endblock %} {% block content %}
+<section class="page-header">
+  <div>
+    <h1>Пользователи</h1>
+    <p class="muted">
+      Всего записей: <span id="users-total-count">{{ total }}</span>
+    </p>
+  </div>
+  <a class="btn btn--secondary" href="/web/admin">← Дашборд</a>
+</section>
+
+<section class="card">
+  <form
+    method="get"
+    action="/web/admin/users"
+    class="search-bar"
+    id="user-search-form"
+  >
+    <input
+      id="user-search"
+      type="search"
+      name="q"
+      value="{{ q }}"
+      placeholder="Поиск по email..."
+      aria-label="Поиск по email"
+    />
+    <button type="submit" class="btn btn--primary">Найти</button>
+  </form>
+
+  <div id="users-table-container">{% include "admin/_users_table.html" %}</div>
+</section>
+{% endblock %}

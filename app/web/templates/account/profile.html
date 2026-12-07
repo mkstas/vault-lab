@@ -1,0 +1,42 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge %} {% block
+title %}Личный кабинет · {{ app_name }}{% endblock %} {% block content %}
+<section class="card">
+  <div class="page-header">
+    <div>
+      <h1>Личный кабинет</h1>
+      <p class="muted">Управление профилем, активными сессиями и паролем</p>
+    </div>
+    <div class="btn-group">
+      <a class="btn btn--secondary" href="/web/account/sessions"
+        >Сессии ({{ active_sessions_count }})</a
+      >
+      <a class="btn btn--primary" href="/web/account/security">Безопасность</a>
+    </div>
+  </div>
+
+  <dl class="meta-grid">
+    <div>
+      <dt>Email</dt>
+      <dd>{{ user.email }}</dd>
+    </div>
+    <div>
+      <dt>Дата регистрации</dt>
+      <dd>{{ user.created_at | datetime_format }}</dd>
+    </div>
+    <div>
+      <dt>Роль</dt>
+      <dd>
+        {% if user.is_admin %} {{ render_badge("Администратор", "info") }} {%
+        else %} {{ render_badge("Пользователь", "neutral") }} {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt>Статус</dt>
+      <dd>
+        {% if user.is_active %} {{ render_badge("Активен", "success") }} {% else
+        %} {{ render_badge("Заблокирован", "danger") }} {% endif %}
+      </dd>
+    </div>
+  </dl>
+</section>
+{% endblock %}

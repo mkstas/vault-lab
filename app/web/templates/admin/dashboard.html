@@ -1,0 +1,85 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge %} {% block
+title %}Админ-консоль · {{ app_name }}{% endblock %} {% block content %}
+<section class="page-header">
+  <div>
+    <h1>Админ-консоль</h1>
+    <p class="muted">
+      Общая статистика и быстрый переход к разделам управления
+    </p>
+  </div>
+  <nav class="btn-group">
+    <a class="btn btn--secondary" href="/web/admin/users">Пользователи</a>
+    <a class="btn btn--secondary" href="/web/admin/clients">Клиенты</a>
+    <a class="btn btn--secondary" href="/web/admin/audit">Аудит</a>
+  </nav>
+</section>
+
+<section class="stats-grid" id="admin-stats">
+  <div class="card stat-card">
+    <span class="muted">Пользователей</span>
+    <strong class="stat-value" data-stat="users_count"
+      >{{ stats.users_count }}</strong
+    >
+  </div>
+  <div class="card stat-card">
+    <span class="muted">OAuth-клиентов</span>
+    <strong class="stat-value" data-stat="clients_count"
+      >{{ stats.clients_count }}</strong
+    >
+  </div>
+  <div class="card stat-card">
+    <span class="muted">Активных сессий</span>
+    <strong class="stat-value" data-stat="active_sessions"
+      >{{ stats.active_sessions }}</strong
+    >
+  </div>
+  <div class="card stat-card">
+    <span class="muted">Событий за 24ч</span>
+    <strong class="stat-value" data-stat="events_24h"
+      >{{ stats.events_24h }}</strong
+    >
+  </div>
+</section>
+
+<section class="card sparkline-card">
+  <h2>Успешные входы за последние 7 дней</h2>
+  <div class="sparkline-box">
+    {{ sparkline_svg | safe }}
+    <div class="sparkline-days">
+      {% for day in stats.weekly_logins %}
+      <span>{{ day.label }}: <strong>{{ day.count }}</strong></span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Последние события аудита</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Время</th>
+          <th>Событие</th>
+          <th>Actor ID</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in recent_events %}
+        <tr>
+          <td>{{ ev.created_at | humanize }}</td>
+          <td>{{ render_badge(ev.event_type, "info") }}</td>
+          <td>{{ ev.actor_id or "—" }}</td>
+          <td><code>{{ ev.ip or "—" }}</code></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="empty-cell">Событий пока нет</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
