@@ -1,12 +1,13 @@
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.core.jwt import decode_token
+from app.core.security.jwt_rsa import ACCESS_TOKEN_TYPE, verify_token
 from app.db.db import SessionLocal
 from app.models.user import User
+from app.redis_client import is_blacklisted
 
 
-def _resolve_user(request: Request, db):
+async def _resolve_user(request: Request, db):
     auth = request.headers.get("authorization")
 
     if not auth:
@@ -18,7 +19,11 @@ def _resolve_user(request: Request, db):
         return None
 
     try:
-        payload = decode_token(token)
+        payload = verify_token(token)
+        if payload.get("typ") != ACCESS_TOKEN_TYPE:
+            return None
+        if await is_blacklisted(payload.get("jti", "")):
+            return None
         user_id = int(payload["sub"])
     except (ValueError, KeyError, TypeError):
         return None
@@ -33,7 +38,7 @@ def _resolve_user(request: Request, db):
 
 async def get_context_value(request: Request, data):
     db = request.scope["state"]["db"]
-    return {"request": request, "db": db, "user": _resolve_user(request, db)}
+    return {"request": request, "db": db, "user": await _resolve_user(request, db)}
 
 
 class GraphQLSessionMiddleware:

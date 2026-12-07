@@ -88,7 +88,7 @@ function renderClients(clients) {
   if (clients.length === 0) {
     const tr = document.createElement("tr");
     const td = document.createElement("td");
-    td.colSpan = 5;
+    td.colSpan = 8;
     td.textContent = "Пока нет клиентов";
     tr.appendChild(td);
     clientsTbody.appendChild(tr);
@@ -106,6 +106,9 @@ function renderClients(clients) {
       c.clientId,
       c.name,
       c.isConfidential ? "yes" : "no",
+      (c.scopes || []).join(" "),
+      (c.grantTypes || []).join(" "),
+      c.isActive ? "yes" : "no",
       createdAt,
     ]) {
       const td = document.createElement("td");
@@ -123,7 +126,9 @@ async function loadClients() {
   try {
     const data = await gql(`
       query {
-        clients { id clientId name isConfidential createdAt }
+        clients {
+          id clientId name isConfidential scopes grantTypes isActive createdAt
+        }
       }
     `);
 
@@ -186,17 +191,61 @@ if (createClientBtn) {
     if (!name) return;
 
     const isConfidential = confirm("Сделать клиента конфиденциальным?");
+
+    const scopesInput = prompt(
+      "Разрешённые scopes (через пробел):",
+      "openid profile email",
+    );
+    if (scopesInput === null) return;
+
+    const grantsInput = prompt(
+      "Разрешённые grant types (через пробел):",
+      "authorization_code refresh_token",
+    );
+    if (grantsInput === null) return;
+
+    const redirectsInput = prompt(
+      "Redirect URI (через пробел, можно оставить пустым):",
+      "",
+    );
+    if (redirectsInput === null) return;
+
+    const scopes = scopesInput.split(/\s+/).filter(Boolean);
+    const grantTypes = grantsInput.split(/\s+/).filter(Boolean);
+    const redirectUris = redirectsInput.split(/\s+/).filter(Boolean);
+
     setError(adminError, null);
 
     try {
-      await gql(
-        `mutation CreateClient($name: String!, $isConfidential: Boolean!) {
-          createClient(name: $name, isConfidential: $isConfidential) {
-            id clientId name isConfidential createdAt
+      const data = await gql(
+        `mutation CreateClient(
+          $name: String!
+          $isConfidential: Boolean!
+          $scopes: [String!]
+          $grantTypes: [String!]
+          $redirectUris: [String!]
+        ) {
+          createClient(
+            name: $name
+            isConfidential: $isConfidential
+            scopes: $scopes
+            grantTypes: $grantTypes
+            redirectUris: $redirectUris
+          ) {
+            id clientId name isConfidential scopes grantTypes isActive
+            createdAt clientSecret
           }
         }`,
-        { name, isConfidential },
+        { name, isConfidential, scopes, grantTypes, redirectUris },
       );
+
+      if (data.createClient.clientSecret) {
+        alert(
+          "Client secret (показывается один раз):\n\n" +
+            data.createClient.clientSecret,
+        );
+      }
+
       await loadClients();
     } catch (err) {
       setError(adminError, err.message);

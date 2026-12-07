@@ -1,14 +1,30 @@
+"""Создание администратора Vault.
+
+Использование:
+    python scripts/make_admin.py --email admin@example.com
+"""
+
 import argparse
 import getpass
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from sqlalchemy import select
 
-from app.core.passwords import WeakPasswordError, hash_password, validate_policy
+from app.core.security.passwords import (
+    WeakPasswordError,
+    hash_password,
+    validate_policy,
+)
 from app.db.db import SessionLocal
 from app.models.user import User
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Создать или повысить администратора Vault")
     parser.add_argument("--email", required=True)
     parser.add_argument("--password", help="Пароль (если не указан, будет запрошен интерактивно)")
