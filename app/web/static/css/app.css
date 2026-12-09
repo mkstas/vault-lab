@@ -404,6 +404,12 @@ tr:last-child td {
   padding: 1.5rem;
 }
 
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
 .badge {
   display: inline-block;
   padding: 0.2rem 0.55rem;

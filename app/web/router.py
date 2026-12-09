@@ -13,9 +13,12 @@ from app.core.security.passwords import (
 )
 from app.core.security.tokens import utcnow
 from app.db.db import get_session
+from app.models.o_auth_client import OAuthClient
 from app.models.user import User
 from app.models.web_session import WebSession
-from app.oauth.utils import request_meta
+from app.oauth.consents import list_active_consents, revoke_consent
+from app.oauth.scopes import describe_scope
+from app.oauth.utils import parse_scopes, request_meta
 from app.web.csrf import csrf_protect
 from app.web.deps import (
     create_web_session,
@@ -260,16 +263,87 @@ async def account_index(
             )
         ).all()
     )
+
+    consents = list_active_consents(db, user_id=user.id)
+    client_ids = {consent.client_id for consent in consents}
+    clients = (
+        {
+            client.client_id: client
+            for client in db.scalars(
+                select(OAuthClient).where(OAuthClient.client_id.in_(client_ids))
+            ).all()
+        }
+        if client_ids
+        else {}
+    )
+    authorizations = []
+    for consent in consents:
+        client = clients.get(consent.client_id)
+        scopes = parse_scopes(consent.scope)
+        authorizations.append(
+            {
+                "consent": consent,
+                "client_id": consent.client_id,
+                "name": client.name if client is not None else consent.client_id,
+                "scopes": [
+                    {"name": scope, "title": describe_scope(scope)[0]} for scope in scopes
+                ],
+            }
+        )
+
     return await render_page(
         request,
         "account/profile.html",
         {
             "user": user,
             "active_sessions_count": len(all_user_sessions) if active_sessions_count else 0,
+            "authorizations": authorizations,
         },
         db=db,
         user=user,
     )
+
+
+@router.post(
+    "/account/authorizations/{client_id}/revoke",
+    dependencies=[Depends(csrf_protect)],
+)
+async def revoke_account_authorization(
+    client_id: str,
+    request: Request,
+    db: Session = Depends(get_session),
+    user: User = Depends(require_web_user),
+):
+    client = db.scalar(select(OAuthClient).where(OAuthClient.client_id == client_id))
+    result = await revoke_consent(db, user_id=user.id, client_id=client_id)
+    if not result["had_consent"] and not result["revoked_tokens"] and not result["revoked_sessions"]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Authorization not found")
+
+    ip, user_agent = request_meta(request)
+    write_event(
+        db=db,
+        event_type="oauth.consent.revoked",
+        actor_id=user.id,
+        ip=ip,
+        user_agent=user_agent,
+        client_id=client_id,
+        metadata={
+            "client_id": client_id,
+            "client_name": client.name if client is not None else client_id,
+            "revoked_tokens": result["revoked_tokens"],
+            "revoked_sessions": result["revoked_sessions"],
+            "channel": "web_account",
+        },
+        commit=False,
+    )
+    db.commit()
+
+    flash(
+        request,
+        f"Доступ приложения «{client.name if client is not None else client_id}» отозван.",
+        "success",
+    )
+    return RedirectResponse(url="/web/account", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/account/sessions")

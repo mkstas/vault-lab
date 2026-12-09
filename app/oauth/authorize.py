@@ -11,7 +11,9 @@ from app.config import Settings
 from app.db.db import get_session
 from app.models.o_auth_client import OAuthClient
 from app.models.user import User
+from app.oauth.authorization import complete_authorization
 from app.oauth.clients import find_client
+from app.oauth.consents import consent_covers, get_active_consent
 from app.oauth.errors import OAuthError
 from app.oauth.utils import add_query_params, request_meta, resolve_scopes
 from app.redis_client import get_redis
@@ -136,6 +138,23 @@ async def authorize(
         return RedirectResponse(
             url=f"/web/login?next={quote(next_target, safe='/?=&')}",
             status_code=302,
+        )
+
+    consent = get_active_consent(db, user_id=user.id, client_id=client.client_id)
+    if consent_covers(consent, scopes):
+        return complete_authorization(
+            db,
+            request,
+            user=user,
+            client=client,
+            redirect_uri=redirect_uri,
+            scopes=scopes,
+            state=state,
+            code_challenge=code_challenge,
+            code_challenge_method=method,
+            nonce=nonce,
+            event_type="oauth.authorize.approved",
+            extra_metadata={"auto": True},
         )
 
     pending_request_id = secrets.token_urlsafe(24)

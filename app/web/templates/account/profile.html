@@ -1,5 +1,6 @@
-{% extends "base.html" %} {% from "_macros.html" import render_badge %} {% block
-title %}Личный кабинет · {{ app_name }}{% endblock %} {% block content %}
+{% extends "base.html" %} {% from "_macros.html" import render_badge,
+render_button %} {% block title %}Личный кабинет · {{ app_name }}{% endblock %} {%
+block content %}
 <section class="card">
   <div class="page-header">
     <div>
@@ -38,5 +39,62 @@ title %}Личный кабинет · {{ app_name }}{% endblock %} {% block con
       </dd>
     </div>
   </dl>
+</section>
+
+<section class="card" id="authorizations">
+  <div class="page-header">
+    <div>
+      <h2>Доступы приложений</h2>
+      <p class="muted">
+        Приложения, которым вы разрешили доступ к аккаунту. Отзыв доступа
+        завершит их сессии и потребует повторного согласия при следующем входе.
+      </p>
+    </div>
+  </div>
+
+  {% if authorizations %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Приложение</th>
+          <th>Права</th>
+          <th>Обновлено</th>
+          <th>Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in authorizations %}
+        <tr>
+          <td>
+            <div>{{ item.name }}</div>
+            <div class="muted small">{{ item.client_id }}</div>
+          </td>
+          <td>
+            <div class="badge-row">
+              {% for scope in item.scopes %} {{ render_badge(scope.title,
+              "neutral") }} {% endfor %}
+            </div>
+          </td>
+          <td>{{ item.consent.updated_at | datetime_format }}</td>
+          <td>
+            <form
+              method="post"
+              action="/web/account/authorizations/{{ item.client_id }}/revoke"
+              class="inline-form"
+            >
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              {{ render_button("Отозвать", kind="danger",
+              confirm_text="Отозвать доступ этого приложения?") }}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">Нет приложений с доступом.</p>
+  {% endif %}
 </section>
 {% endblock %}

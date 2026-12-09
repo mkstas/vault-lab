@@ -99,8 +99,25 @@ def test_oauth_consent_allow_deny_and_single_use(client, SessionTesting):
     )
     assert replay_resp.status_code == 400
 
-    r4 = client.get("/oauth/authorize", params={**auth_params, "state": "st-2"}, follow_redirects=False)
-    consent_page_2 = client.get(r4.headers["location"])
+    r4 = client.get(
+        "/oauth/authorize",
+        params={**auth_params, "state": "st-2"},
+        follow_redirects=False,
+    )
+    assert r4.status_code == 302
+    auto_qs = parse_qs(urlsplit(r4.headers["location"]).query)
+    assert "code" in auto_qs
+    assert auto_qs["state"] == ["st-2"]
+
+    expanded_params = {
+        **auth_params,
+        "scope": "openid email profile",
+        "state": "st-3",
+    }
+    r5 = client.get("/oauth/authorize", params=expanded_params, follow_redirects=False)
+    assert r5.status_code == 302
+    assert r5.headers["location"].startswith("/web/consent?request_id=")
+    consent_page_2 = client.get(r5.headers["location"])
     deny_resp = client.post(
         "/web/consent",
         data={

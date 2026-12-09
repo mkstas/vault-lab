@@ -6,11 +6,12 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.audit.service import write_event
-from app.config import Settings
-from app.core.security.tokens import create_auth_code
 from app.db.db import get_session
 from app.models.user import User
+from app.oauth.authorization import complete_authorization
 from app.oauth.clients import find_client
+from app.oauth.consents import record_consent
+from app.oauth.scopes import describe_scope
 from app.oauth.utils import add_query_params, parse_scopes, request_meta
 from app.redis_client import get_redis
 from app.web.csrf import csrf_protect
@@ -20,25 +21,6 @@ from app.web.templates_env import render_page
 router = APIRouter(prefix="/web", tags=["web-consent"])
 
 CONSENT_TTL_SEC = 300
-
-SCOPE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
-    "openid": (
-        "Идентификатор аккаунта (OpenID)",
-        "Позволяет приложению узнать ваш уникальный идентификатор пользователя.",
-    ),
-    "profile": (
-        "Просмотр профиля",
-        "Доступ к имени пользователя и базовым метаданным профиля.",
-    ),
-    "email": (
-        "Просмотр email",
-        "Доступ к вашему адресу электронной почты и статусу подтверждения.",
-    ),
-    "offline_access": (
-        "Offline-доступ",
-        "Приложение сможет действовать от вашего имени и обновлять токены, пока вы не отзовёте доступ.",
-    ),
-}
 
 
 def _consent_key(request_id: str) -> str:
@@ -82,10 +64,7 @@ async def consent_get(
     scopes = parse_scopes(payload.get("scope"))
     scope_items = []
     for sc in scopes:
-        title, desc = SCOPE_DESCRIPTIONS.get(
-            sc,
-            (f"Доступ: {sc}", f"Приложение запрашивает область доступа «{sc}»."),
-        )
+        title, desc = describe_scope(sc)
         scope_items.append({"name": sc, "title": title, "description": desc})
 
     return await render_page(
@@ -150,39 +129,24 @@ async def consent_post(
             status_code=status.HTTP_302_FOUND,
         )
 
-    settings = Settings()
     scopes = parse_scopes(payload.get("scope"))
-    code = create_auth_code(
+    record_consent(
         db,
-        client_id=client.client_id,
         user_id=user.id,
+        client_id=client.client_id,
+        scopes=scopes,
+    )
+
+    return complete_authorization(
+        db,
+        request,
+        user=user,
+        client=client,
         redirect_uri=redirect_uri,
-        scope=" ".join(scopes),
+        scopes=scopes,
+        state=str(state) if state else None,
         code_challenge=payload.get("code_challenge"),
         code_challenge_method=payload.get("code_challenge_method"),
         nonce=payload.get("nonce"),
-        settings=settings,
-    )
-
-    write_event(
-        db=db,
         event_type="oauth.consent.granted",
-        actor_id=user.id,
-        ip=ip,
-        user_agent=user_agent,
-        client_id=client.client_id,
-        metadata={
-            "client_id": client.client_id,
-            "redirect_uri": redirect_uri,
-            "scope": scopes,
-            "pkce": bool(payload.get("code_challenge")),
-        },
-    )
-
-    ok_params = {"code": code}
-    if state:
-        ok_params["state"] = str(state)
-    return RedirectResponse(
-        url=add_query_params(redirect_uri, ok_params),
-        status_code=status.HTTP_302_FOUND,
     )
