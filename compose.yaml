@@ -1,0 +1,143 @@
+services:
+  vault_postgres:
+    image: postgres:16-alpine
+    container_name: vault_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-root}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-root}
+      POSTGRES_DB: ${POSTGRES_DB:-vault}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-root} -d ${POSTGRES_DB:-vault}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  vault_redis:
+    image: redis:7-alpine
+    container_name: vault_redis
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  vault:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vault-lab-app
+    container_name: vault_app
+    depends_on:
+      vault_postgres:
+        condition: service_healthy
+      vault_redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-Vault}
+      ENVIRONMENT: docker
+
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-root}:${POSTGRES_PASSWORD:-root}@vault_postgres:5432/${POSTGRES_DB:-vault}
+      REDIS_URL: redis://vault_redis:6379/0
+
+      JWT_SECRET: ${JWT_SECRET:-replace_with_a_long_random_string}
+      JWT_ALGORITHM: RS256
+      ACCESS_TOKEN_TTL_MIN: ${ACCESS_TOKEN_TTL_MIN:-60}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:-replace_with_another_long_random_string}
+      PASSWORD_MIN_LENGTH: ${PASSWORD_MIN_LENGTH:-12}
+
+      ISSUER: ${ISSUER:-http://127.0.0.1:8000}
+      RSA_KEY_PATH: /app/keys/rsa_private.pem
+      RSA_KEY_ID: ${RSA_KEY_ID:-vault-key-1}
+      ACCESS_TOKEN_TTL_SEC: ${ACCESS_TOKEN_TTL_SEC:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      AUTH_CODE_TTL_SEC: ${AUTH_CODE_TTL_SEC:-60}
+      PKCE_REQUIRED_FOR_PUBLIC: ${PKCE_REQUIRED_FOR_PUBLIC:-true}
+
+      BOOTSTRAP_DEMO: ${BOOTSTRAP_DEMO:-true}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@example.com}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-VaultAdminPassphrase42!}
+      BOOTSTRAP_USER_EMAIL: ${BOOTSTRAP_USER_EMAIL:-user@example.com}
+      BOOTSTRAP_USER_PASSWORD: ${BOOTSTRAP_USER_PASSWORD:-VaultUserPassphrase42!}
+      DEMO_RP_CLIENT_ID: ${DEMO_RP_CLIENT_ID:-demo-rp}
+      DEMO_RP_REDIRECT_URI: ${DEMO_RP_REDIRECT_URI:-http://127.0.0.1:8001/callback}
+      DEMO_RP_SCOPE: ${DEMO_RP_SCOPE:-openid profile email}
+    ports:
+      - "${VAULT_PORT:-8000}:8000"
+    volumes:
+      - vault_keys:/app/keys
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  demo_rp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: vault-lab-app
+    container_name: vault_demo_rp
+    depends_on:
+      vault:
+        condition: service_healthy
+    environment:
+      DEMO_RP_ISSUER: ${ISSUER:-http://127.0.0.1:8000}
+      DEMO_RP_INTERNAL_ISSUER: http://vault:8000
+      DEMO_RP_CLIENT_ID: ${DEMO_RP_CLIENT_ID:-demo-rp}
+      DEMO_RP_CLIENT_SECRET: ${DEMO_RP_CLIENT_SECRET:-}
+      DEMO_RP_REDIRECT_URI: ${DEMO_RP_REDIRECT_URI:-http://127.0.0.1:8001/callback}
+      DEMO_RP_SCOPE: ${DEMO_RP_SCOPE:-openid profile email}
+    command:
+      [
+        "uvicorn",
+        "demo_rp.main:app",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8001",
+        "--proxy-headers",
+      ]
+    ports:
+      - "${DEMO_RP_PORT:-8001}:8001"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3).read()",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  vault_keys:

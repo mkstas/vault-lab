@@ -1,0 +1,25 @@
+{% extends "base.html" %} {% from "_macros.html" import render_field,
+render_button %} {% block title %}Регистрация · {{ app_name }}{% endblock %} {%
+block content %}
+<section class="auth-wrapper">
+  <div class="card auth-card">
+    <h1>Регистрация</h1>
+
+    <form method="post" action="/web/register" class="form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+      {{ render_field("email", "Email", value=form.email, errors=errors,
+      type="email", placeholder="you@example.com", required=True,
+      autocomplete="email") }} {{ render_field("password", "Пароль", value="",
+      errors=errors, type="password", placeholder="Минимум 12 символов",
+      required=True, autocomplete="new-password") }} {{
+      render_field("password_confirm", "Повторите пароль", value="",
+      errors=errors, type="password", placeholder="Повторите пароль",
+      required=True, autocomplete="new-password") }} {{ render_button("Создать
+      аккаунт", kind="primary") }}
+    </form>
+
+    <p class="auth-footer">Уже есть аккаунт? <a href="/web/login">Войти</a></p>
+  </div>
+</section>
+{% endblock %}

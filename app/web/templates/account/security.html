@@ -1,0 +1,23 @@
+{% extends "base.html" %} {% from "_macros.html" import render_field,
+render_button %} {% block title %}Безопасность · {{ app_name }}{% endblock %} {%
+block content %}
+<section class="card auth-card">
+  <h1>Смена пароля</h1>
+  <p class="muted">
+    При смене пароля все остальные активные сессии будут завершены.
+  </p>
+
+  <form method="post" action="/web/account/security" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    {{ render_field("old_password", "Текущий пароль", value="", errors=errors,
+    type="password", required=True, autocomplete="current-password") }} {{
+    render_field("new_password", "Новый пароль", value="", errors=errors,
+    type="password", required=True, autocomplete="new-password") }} {{
+    render_field("new_password_confirm", "Подтверждение нового пароля",
+    value="", errors=errors, type="password", required=True,
+    autocomplete="new-password") }} {{ render_button("Обновить пароль",
+    kind="primary") }}
+  </form>
+</section>
+{% endblock %}

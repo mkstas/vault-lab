@@ -1,0 +1,40 @@
+{% extends "base.html" %} {% from "_macros.html" import render_field,
+render_button %} {% block title %}Новый OAuth-клиент · {{ app_name }}{% endblock
+%} {% block content %}
+<section class="card auth-card auth-card--wide">
+  <h1>Создание OAuth-клиента</h1>
+
+  <form method="post" action="/web/admin/clients/new" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+    {{ render_field("name", "Название приложения", value=form.name,
+    errors=errors, required=True, placeholder="My App") }} {{
+    render_field("scopes", "Scopes (через пробел)", value=form.scopes_raw,
+    errors=errors, placeholder="openid profile email offline_access") }} {{
+    render_field("grant_types", "Grant types (через пробел)",
+    value=form.grant_types_raw, errors=errors, placeholder="authorization_code
+    refresh_token") }} {{ render_field("redirect_uris", "Redirect URIs (через
+    пробел или с новой строки)", value=form.redirect_uris_raw, errors=errors,
+    type="textarea", placeholder="http://127.0.0.1:8001/callback") }}
+
+    <div class="form-group checkbox-row">
+      <label>
+        <input
+          type="checkbox"
+          name="is_confidential"
+          value="true"
+          {%
+          if
+          form.is_confidential
+          %}checked{%
+          endif
+          %}
+        />
+        Конфиденциальный клиент (сгенерировать client_secret)
+      </label>
+    </div>
+
+    {{ render_button("Создать", kind="primary") }}
+  </form>
+</section>
+{% endblock %}

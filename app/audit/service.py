@@ -8,10 +8,10 @@ DEFAULT_CLIENT_ID = "web"
 def write_event(
     db: Session,
     event_type: str,
-    actor_id: int,
-    ip: str,
-    user_agent: str,
-    metadata: dict,
+    actor_id: int | None = None,
+    ip: str | None = None,
+    user_agent: str | None = None,
+    metadata: dict | None = None,
     client_id: str | None = None,
     commit: bool = True,
 ) -> AuditEvent:
@@ -21,7 +21,7 @@ def write_event(
         client_id=client_id or DEFAULT_CLIENT_ID,
         ip=ip,
         user_agent=user_agent,
-        metadata_json=metadata,
+        metadata_json=metadata or {},
     )
 
     db.add(event)

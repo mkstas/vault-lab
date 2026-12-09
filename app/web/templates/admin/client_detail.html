@@ -1,0 +1,74 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge,
+render_button %} {% block title %}Клиент {{ client.name }} · {{ app_name }}{%
+endblock %} {% block content %}
+<section class="page-header">
+  <div>
+    <h1>{{ client.name }}</h1>
+    <p class="muted"><code>{{ client.client_id }}</code></p>
+  </div>
+  <a class="btn btn--secondary" href="/web/admin/clients"
+    >← К списку клиентов</a
+  >
+</section>
+
+{% if revealed_secret %}
+<section class="alert alert--warning">
+  <strong>Новый client_secret (показывается только один раз):</strong>
+  <div class="secret-box"><code>{{ revealed_secret }}</code></div>
+</section>
+{% endif %}
+
+<section class="card">
+  <dl class="meta-grid">
+    <div>
+      <dt>Тип клиента</dt>
+      <dd>{{ "Confidential" if client.is_confidential else "Public" }}</dd>
+    </div>
+    <div>
+      <dt>Статус</dt>
+      <dd>
+        {{ render_badge("active", "success") if client.is_active else
+        render_badge("disabled", "danger") }}
+      </dd>
+    </div>
+    <div>
+      <dt>Scopes</dt>
+      <dd>{{ (client.scopes or []) | join(", ") or "—" }}</dd>
+    </div>
+    <div>
+      <dt>Grant types</dt>
+      <dd>{{ (client.grant_types or []) | join(", ") or "—" }}</dd>
+    </div>
+    <div>
+      <dt>Redirect URIs</dt>
+      <dd>{{ (client.redirect_uris or []) | join(", ") or "—" }}</dd>
+    </div>
+    <div>
+      <dt>Хэш секрета</dt>
+      <dd>{{ client.hashed_secret | mask_secret }}</dd>
+    </div>
+  </dl>
+
+  <div class="btn-group top-gap">
+    <form
+      method="post"
+      action="/web/admin/clients/{{ client.client_id }}/rotate-secret"
+      class="inline-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      {{ render_button("Ротировать секрет", kind="secondary",
+      confirm_text="Сгенерировать новый секрет? Старый перестанет работать.") }}
+    </form>
+
+    <form
+      method="post"
+      action="/web/admin/clients/{{ client.client_id }}/toggle-active"
+      class="inline-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      {% if client.is_active %} {{ render_button("Выключить", kind="danger") }}
+      {% else %} {{ render_button("Включить", kind="primary") }} {% endif %}
+    </form>
+  </div>
+</section>
+{% endblock %}

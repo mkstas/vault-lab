@@ -1,0 +1,57 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge %} {% block
+title %}OAuth-клиенты · {{ app_name }}{% endblock %} {% block content %}
+<section class="page-header">
+  <div>
+    <h1>OAuth-клиенты</h1>
+    <p class="muted">Зарегистрированные приложения OAuth2 / OIDC</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn--secondary" href="/web/admin">← Дашборд</a>
+    <a class="btn btn--primary" href="/web/admin/clients/new"
+      >+ Создать клиента</a
+    >
+  </div>
+</section>
+
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Client ID</th>
+          <th>Название</th>
+          <th>Тип</th>
+          <th>Grant types</th>
+          <th>Scopes</th>
+          <th>Статус</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clients %}
+        <tr>
+          <td>
+            <a href="/web/admin/clients/{{ c.client_id }}"
+              ><code>{{ c.client_id | short_id }}</code></a
+            >
+          </td>
+          <td>
+            <a href="/web/admin/clients/{{ c.client_id }}">{{ c.name }}</a>
+          </td>
+          <td>{{ "Confidential" if c.is_confidential else "Public" }}</td>
+          <td>{{ (c.grant_types or []) | join(", ") }}</td>
+          <td>{{ (c.scopes or []) | join(" ") }}</td>
+          <td>
+            {% if c.is_active %} {{ render_badge("active", "success") }} {% else
+            %} {{ render_badge("disabled", "danger") }} {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-cell">Клиентов пока нет</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

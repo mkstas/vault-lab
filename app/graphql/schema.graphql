@@ -18,7 +18,12 @@ type Client {
   name: String!
   isConfidential: Boolean!
   redirectUris: [String!]
+  scopes: [String!]!
+  grantTypes: [String!]!
+  isActive: Boolean!
   createdAt: DateTime!
+  updatedAt: DateTime!
+  clientSecret: String
 }
 
 type AuditEvent {
@@ -31,6 +36,35 @@ type AuditEvent {
   createdAt: DateTime!
 }
 
+type Session {
+  id: ID!
+  userId: ID!
+  clientId: String!
+  familyId: String!
+  ip: String
+  userAgent: String
+  createdAt: DateTime!
+  lastSeenAt: DateTime!
+  revokedAt: DateTime
+}
+
+type RefreshTokenInfo {
+  id: ID!
+  jti: String!
+  familyId: String!
+  clientId: String!
+  scope: String!
+  expiresAt: DateTime!
+  usedAt: DateTime
+  revokedAt: DateTime
+  createdAt: DateTime!
+}
+
+type ClientSecretPayload {
+  clientId: String!
+  clientSecret: String!
+}
+
 type AuthPayload {
   accessToken: String!
   tokenType: String!
@@ -40,6 +74,8 @@ type Query {
   me: User! @isAuthenticated
   users(search: String, limit: Int = 20, offset: Int = 0): [User!]! @isAdmin
   clients: [Client!]! @isAdmin
+  sessions(userId: ID!): [Session!]! @isAdmin
+  refreshTokens(userId: ID!): [RefreshTokenInfo!]! @isAdmin
   auditEvents(
     eventType: String
     limit: Int = 50
@@ -49,6 +85,16 @@ type Query {
 
 type Mutation {
   registerUser(email: String!, password: String!): AuthPayload!
-  createClient(name: String!, isConfidential: Boolean!): Client! @isAdmin
+  createClient(
+    name: String!
+    isConfidential: Boolean!
+    scopes: [String!]
+    grantTypes: [String!]
+    redirectUris: [String!]
+  ): Client! @isAdmin
+  revokeUserSessions(userId: ID!): Int! @isAdmin
+  rotateClientSecret(clientId: ID!): ClientSecretPayload! @isAdmin
+  enableClient(clientId: ID!): Client! @isAdmin
+  disableClient(clientId: ID!): Client! @isAdmin
   disableUser(userId: ID!): User! @isAdmin
 }

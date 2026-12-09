@@ -1,0 +1,41 @@
+{% from "_macros.html" import render_badge, render_pagination %}
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Email</th>
+        <th>Активен</th>
+        <th>Админ</th>
+        <th>Создан</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr
+        class="clickable-row"
+        onclick="window.location.href='/web/admin/users/{{ u.id }}'"
+      >
+        <td>{{ u.id }}</td>
+        <td><a href="/web/admin/users/{{ u.id }}">{{ u.email }}</a></td>
+        <td>
+          {% if u.is_active %} {{ render_badge("active", "success") }} {% else
+          %} {{ render_badge("disabled", "danger") }} {% endif %}
+        </td>
+        <td>
+          {% if u.is_admin %} {{ render_badge("admin", "info") }} {% else %} {{
+          render_badge("user", "neutral") }} {% endif %}
+        </td>
+        <td>{{ u.created_at | datetime_format }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="empty-cell">Пользователи не найдены</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{{ render_pagination(page, total_pages, "/web/admin/users", q) }}

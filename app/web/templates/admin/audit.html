@@ -1,0 +1,73 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge,
+render_pagination %} {% block title %}Аудит · {{ app_name }}{% endblock %} {%
+block content %}
+<section class="page-header">
+  <div>
+    <h1>Журнал аудита</h1>
+    <p class="muted">Всего событий по фильтру: {{ total }}</p>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn--secondary" href="/web/admin">← Дашборд</a>
+    <a
+      class="btn btn--primary"
+      href="/web/admin/audit?format=csv&event_type={{ filters.event_type | urlencode }}&actor_id={{ filters.actor_id | urlencode }}&ip={{ filters.ip | urlencode }}"
+      >Экспорт CSV</a
+    >
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="/web/admin/audit" class="filter-grid">
+    <input
+      type="text"
+      name="event_type"
+      value="{{ filters.event_type }}"
+      placeholder="event_type (напр. user.login)"
+    />
+    <input
+      type="text"
+      name="actor_id"
+      value="{{ filters.actor_id }}"
+      placeholder="actor_id"
+    />
+    <input
+      type="text"
+      name="ip"
+      value="{{ filters.ip }}"
+      placeholder="IP-адрес"
+    />
+    <button type="submit" class="btn btn--secondary">Фильтровать</button>
+  </form>
+
+  <div class="table-wrap top-gap">
+    <table>
+      <thead>
+        <tr>
+          <th>Время</th>
+          <th>Событие</th>
+          <th>Actor ID</th>
+          <th>Client ID</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td>{{ ev.created_at | datetime_format }}</td>
+          <td>{{ render_badge(ev.event_type, "info") }}</td>
+          <td>{{ ev.actor_id or "—" }}</td>
+          <td>{{ ev.client_id | short_id if ev.client_id else "—" }}</td>
+          <td><code>{{ ev.ip or "—" }}</code></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" class="empty-cell">Событий не найдено</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {{ render_pagination(page, total_pages, "/web/admin/audit") }}
+</section>
+{% endblock %}

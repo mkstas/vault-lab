@@ -1,0 +1,60 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge,
+render_button %} {% block title %}Активные сессии · {{ app_name }}{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="page-header">
+    <div>
+      <h1>Активные веб-сессии</h1>
+      <p class="muted">Браузерные сессии текущего аккаунта</p>
+    </div>
+    <a class="btn btn--secondary" href="/web/account">← Назад в профиль</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Устройство</th>
+          <th>IP-адрес</th>
+          <th>Создана</th>
+          <th>Последняя активность</th>
+          <th>Статус</th>
+          <th>Действие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %} {% set s = item.session %}
+        <tr>
+          <td>
+            <div>{{ item.device }}</div>
+            <div class="muted small">{{ s.session_id | short_id }}</div>
+          </td>
+          <td><code>{{ s.ip or "—" }}</code></td>
+          <td>{{ s.created_at | datetime_format }}</td>
+          <td>{{ s.last_seen_at | humanize }}</td>
+          <td>
+            {% if item.is_current %} {{ render_badge("эта сессия", "success") }}
+            {% else %} {{ render_badge("active", "neutral") }} {% endif %}
+          </td>
+          <td>
+            <form
+              method="post"
+              action="/web/account/sessions/{{ s.session_id }}/revoke"
+              class="inline-form"
+            >
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+              {{ render_button("Завершить", kind="danger",
+              confirm_text="Завершить эту сессию?") }}
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" class="empty-cell">Нет активных сессий</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

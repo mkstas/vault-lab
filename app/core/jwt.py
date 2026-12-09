@@ -1,50 +1,26 @@
-import uuid
-
-from datetime import datetime, timedelta, timezone
-
-from jose import JWTError, jwt
-
 from app.config import Settings
+from app.core.security.jwt_rsa import ACCESS_TOKEN_TYPE, sign_access_token, verify_token
 
 
-_ACCESS_TYPE = "access"
+def create_access_token(sub, ttl_min: int | None = None, settings: Settings | None = None) -> str:
+    if settings is None:
+        settings = Settings()
+    ttl_sec = settings.access_token_ttl_sec if ttl_min is None else ttl_min * 60
+    return sign_access_token(
+        sub=sub,
+        client_id="web",
+        scopes=["openid", "profile", "email"],
+        ttl_sec=ttl_sec,
+        settings=settings,
+    )
 
 
-def create_access_token(sub, ttl_min = None, settings = None):
-    if settings is None: settings = Settings()
-    if ttl_min is None: ttl_min = settings.access_token_ttl_min
+def decode_token(token: str, settings: Settings | None = None) -> dict:
+    payload = verify_token(token, settings=settings)
 
-    now = datetime.now(tz=timezone.utc)
-
-    payload = {
-        "sub": str(sub),
-        "iat": now,
-        "exp": now + timedelta(minutes=ttl_min),
-        "jti": uuid.uuid4().hex,
-        "typ": _ACCESS_TYPE,
-    }
-
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
-
-
-def decode_token(token, settings = None):
-    if settings is None: settings = Settings()
-
-    try:
-        payload = jwt.decode(
-            token,
-            settings.jwt_secret,
-            algorithms=[settings.jwt_algorithm],
-            options={
-                "require_exp": True,
-                "require_iat": True,
-                "require_sub": True,
-            },
+    if payload.get("typ") != ACCESS_TOKEN_TYPE:
+        raise ValueError(
+            f"Invalid token type: expected {ACCESS_TOKEN_TYPE}, got {payload.get('typ')}"
         )
-    except JWTError as ex:
-        raise ValueError(f"Invalid token: {ex}") from ex
-
-    if payload['typ'] != _ACCESS_TYPE:
-        raise ValueError(f"Invalid token type: expected {_ACCESS_TYPE}, got {payload['typ']}")
 
     return payload

@@ -11,7 +11,7 @@ def settings():
         app_name="Vault",
         database_url="sqlite:///:memory:",
         jwt_secret="test_secret",
-        jwt_algorithm="HS256",
+        jwt_algorithm="RS256",
         access_token_ttl_min=60,
         password_pepper="test_pepper",
         password_min_length=12,

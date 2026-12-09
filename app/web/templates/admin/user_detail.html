@@ -1,0 +1,71 @@
+{% extends "base.html" %} {% from "_macros.html" import render_badge,
+render_button %} {% block title %}Пользователь #{{ target_user.id }} · {{
+app_name }}{% endblock %} {% block content %}
+<section class="page-header">
+  <div>
+    <h1>{{ target_user.email }}</h1>
+    <p class="muted">
+      ID: {{ target_user.id }} · Зарегистрирован {{ target_user.created_at |
+      datetime_format }}
+    </p>
+  </div>
+  <a class="btn btn--secondary" href="/web/admin/users"
+    >← К списку пользователей</a
+  >
+</section>
+
+<section class="card">
+  <div class="btn-group">
+    <form
+      method="post"
+      action="/web/admin/users/{{ target_user.id }}/toggle-active"
+      class="inline-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      {% if target_user.is_active %} {{ render_button("Заблокировать",
+      kind="danger", confirm_text="Заблокировать пользователя?") }} {% else %}
+      {{ render_button("Разблокировать", kind="primary") }} {% endif %}
+    </form>
+
+    <form
+      method="post"
+      action="/web/admin/users/{{ target_user.id }}/revoke-sessions"
+      class="inline-form"
+    >
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      {{ render_button("Завершить все сессии", kind="secondary",
+      confirm_text="Отозвать все сессии пользователя?") }}
+    </form>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Лента аудита пользователя</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Время</th>
+          <th>Событие</th>
+          <th>Client ID</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in user_events %}
+        <tr>
+          <td>{{ ev.created_at | datetime_format }}</td>
+          <td>{{ render_badge(ev.event_type, "info") }}</td>
+          <td>{{ ev.client_id | short_id if ev.client_id else "—" }}</td>
+          <td><code>{{ ev.ip or "—" }}</code></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="empty-cell">Событий не найдено</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

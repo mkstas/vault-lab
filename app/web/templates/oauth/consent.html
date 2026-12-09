@@ -1,0 +1,46 @@
+{% extends "base.html" %} {% from "_macros.html" import render_button %} {%
+block title %}Запрос доступа · {{ app_name }}{% endblock %} {% block content %}
+<section class="auth-wrapper">
+  <div class="card auth-card auth-card--wide">
+    <h1>Приложение «{{ client.name }}» запрашивает доступ</h1>
+    <p class="muted">
+      Вы вошли как <strong>{{ current_user.email }}</strong>. Проверьте
+      запрашиваемые права перед подтверждением.
+    </p>
+
+    <div class="consent-scopes">
+      {% for item in scope_items %}
+      <div class="scope-item">
+        <div class="scope-title">
+          {{ item.title }} <code>({{ item.name }})</code>
+        </div>
+        <p class="muted small">{{ item.description }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <p class="muted small">Redirect URI: <code>{{ redirect_uri }}</code></p>
+
+    <form method="post" action="/web/consent" class="btn-group top-gap">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <input type="hidden" name="request_id" value="{{ request_id }}" />
+      <button
+        type="submit"
+        name="decision"
+        value="allow"
+        class="btn btn--primary"
+      >
+        Разрешить
+      </button>
+      <button
+        type="submit"
+        name="decision"
+        value="deny"
+        class="btn btn--danger"
+      >
+        Отклонить
+      </button>
+    </form>
+  </div>
+</section>
+{% endblock %}
